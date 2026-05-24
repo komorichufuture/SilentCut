@@ -10,6 +10,7 @@
   "build": {
     "appId": "com.silentcut.app",
     "productName": "SilentCut",
+    "icon": "build/icon.ico",
     "directories": {
       "output": "dist"
     },
