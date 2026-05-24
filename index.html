@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
+  <title>SilentCut</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #1a1a2e;
+      --surface:   #24243e;
+      --surface2:  #2a2a3e;
+      --border:    #4a4a6e;
+      --accent:    #4a9eff;
+      --blue:      #4a9eff;
+      --green:     #00ff88;
+      --text:      #ffffff;
+      --text-dim:  #ccccee;
+      --log-bg:    #0a0a14;
+      --log-text:  #00ff88;
+      --drop-bg:   #0d0d1a;
+      --radius:    8px;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      background: #f0f0f0;
+      color: #333333;
+      font-family: 'Segoe UI', 'Yu Gothic UI', system-ui, sans-serif;
+      font-size: 13px;
+    }
+
+    /* ---- Header ---- */
+    header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 20px;
+      height: 46px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      -webkit-app-region: drag;
+      user-select: none;
+    }
+
+    header h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--accent);
+    }
+
+    header .tagline {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* ---- Main layout ---- */
+    .main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 16px;
+      overflow: hidden;
+    }
+
+    /* ---- Drop area ---- */
+    #drop-area {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 22px 16px;
+      border: 2px dashed var(--accent);
+      border-radius: var(--radius);
+      background: var(--drop-bg);
+      transition: border-color 0.15s, background 0.15s;
+      cursor: default;
+    }
+
+    #drop-area.drag-over {
+      border-color: var(--accent);
+      background: rgba(124, 106, 247, 0.08);
+    }
+
+    #drop-area.has-file {
+      border-color: var(--green);
+      border-style: solid;
+    }
+
+    .drop-hint {
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    #file-label {
+      font-size: 12px;
+      color: var(--text-dim);
+      max-width: 600px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #file-label.has-file {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    /* ---- Settings grid ---- */
+    .settings-panel {
+      flex: 0 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .panel-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      background: #ffffff !important;
+      border: 1px solid #4a4a6e !important;
+      color: #1a1a2e !important;
+      -webkit-text-fill-color: #1a1a2e !important;
+      border-radius: 4px;
+      padding: 5px 7px;
+      font-size: 12px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus,
+    select:focus {
+      border-color: #4a9eff !important;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23ffffff'/%3E%3C/svg%3E") !important;
+      background-repeat: no-repeat !important;
+      background-position: right 8px center !important;
+      padding-right: 24px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    select option { background: #ffffff; color: #1a1a2e; }
+
+    /* ---- Output folder row ---- */
+    .output-row {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+    }
+
+    .output-row .row-label {
+      flex: 0 0 auto;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      white-space: nowrap;
+    }
+
+    #output-folder {
+      flex: 1;
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 12px;
+      outline: none;
+      min-width: 0;
+    }
+
+    .btn-folder {
+      flex: 0 0 auto;
+      padding: 5px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      white-space: nowrap;
+    }
+    .btn-folder:hover { border-color: var(--accent); }
+
+    /* ---- Action buttons ---- */
+    .actions {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 9px 12px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:hover { opacity: 0.88; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    .btn-cut  { background: var(--blue);   color: #fff; }
+    .btn-sub  { background: var(--blue);   color: #fff; }
+    .btn-both { background: var(--accent); color: #fff; }
+
+    /* ---- Log area ---- */
+    .log-container {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--log-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .log-header {
+      flex: 0 0 auto;
+      padding: 5px 12px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-dim);
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    #log-area {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 8px 12px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 11.5px;
+      line-height: 1.65;
+      color: var(--log-text);
+      background: var(--log-bg);
+    }
+
+    .log-line {
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* ---- Scrollbar ---- */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>SilentCut</h1>
+    <span class="tagline">無音カット &amp; 字幕生成</span>
+  </header>
+
+  <div class="main">
+
+    <!-- Drop area -->
+    <div id="drop-area">
+      <div class="drop-hint">動画ファイルをここにドラッグ&amp;ドロップ</div>
+      <div id="file-label">ファイルが選択されていません</div>
+    </div>
+
+    <!-- Settings -->
+    <div class="settings-panel">
+      <div class="panel-title">設定</div>
+      <div class="settings-grid">
+
+        <div class="field">
+          <label for="threshold">しきい値 (dB)</label>
+          <input type="number" id="threshold" value="-40" min="-90" max="0" step="1" />
+        </div>
+
+        <div class="field">
+          <label for="min-duration">無音最小 (秒)</label>
+          <input type="number" id="min-duration" value="0.5" min="0.1" max="10" step="0.1" />
+        </div>
+
+        <div class="field">
+          <label for="padding">パディング (秒)</label>
+          <input type="number" id="padding" value="0.1" min="0" max="2" step="0.05" />
+        </div>
+
+        <div class="field">
+          <label for="whisper-model">Whisper モデル</label>
+          <select id="whisper-model">
+            <option value="tiny">tiny（高速）</option>
+            <option value="base">base</option>
+            <option value="small" selected>small（推奨）</option>
+            <option value="medium">medium（高精度）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="language">言語</label>
+          <select id="language">
+            <option value="ja" selected>日本語 (ja)</option>
+            <option value="en">English (en)</option>
+          </select>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Output folder -->
+    <div class="output-row">
+      <span class="row-label">出力先</span>
+      <input type="text" id="output-folder" placeholder="未指定の場合は入力ファイルと同じフォルダ" readonly />
+      <button class="btn-folder" id="select-folder-btn">参照...</button>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="actions">
+      <button class="btn btn-cut"  id="btn-cut">カットのみ</button>
+      <button class="btn btn-sub"  id="btn-subtitle">字幕のみ</button>
+      <button class="btn btn-both" id="btn-both">両方実行</button>
+    </div>
+
+    <!-- Log -->
+    <div class="log-container">
+      <div class="log-header">ログ</div>
+      <div id="log-area"></div>
+    </div>
+
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

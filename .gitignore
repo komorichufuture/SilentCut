@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.blockmap
+ffmpeg-8.1.1-essentials_build/
+.claude/
